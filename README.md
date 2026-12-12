@@ -1,6 +1,6 @@
 # MNIST Digit Classifier Web App
 
-Web application serving your pre-trained Keras model ([mnist_trained_model.keras](file:///home/rgukt123/mnist-classifier/mnist_trained_model.keras)) with dedicated preprocessing for real-world digit image URLs from Google Images, uploaded image files, and live canvas drawings.
+Web application [render](https://mnist-classifier-zkmc.onrender.com/) serving with dedicated preprocessing for real-world digit image URLs from Google Images, uploaded image files, and live canvas drawings.
 
 ## Features
 
@@ -24,15 +24,3 @@ Web application serving your pre-trained Keras model ([mnist_trained_model.keras
 ```
 
 Then open `http://localhost:8000` in your browser.
-
-## Deploy on Render (via GitHub)
-
-This repository includes [render.yaml](file:///home/rgukt123/mnist-classifier/render.yaml) and CPU-only `tensorflow-cpu` in [requirements.txt](file:///home/rgukt123/mnist-classifier/requirements.txt).
-
-1. Push your changes to GitHub (`main`).
-2. On [Render](https://dashboard.render.com), choose **New +** → **Web Service** (or **Blueprint** to auto-read `render.yaml`) and connect `kumar0205/MNIST-CLASSIFIER`.
-3. If configuring manually:
-   - **Runtime**: `Python 3`
-   - **Build Command**: `pip install -r requirements.txt`
-   - **Start Command**: `uvicorn app:app --host 0.0.0.0 --port $PORT`
-   - **Health Check Path**: `/health`
