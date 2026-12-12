@@ -1,0 +1,665 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MNIST Digit Classifier</title>
+  <style>
+    :root {
+      --bg: #0b1020;
+      --surface: #131a2e;
+      --surface-2: #1b2440;
+      --border: #2a365d;
+      --text: #eef2ff;
+      --muted: #9aa7cc;
+      --accent: #6366f1;
+      --accent-hover: #818cf8;
+      --success: #22c55e;
+      --danger: #ef4444;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: radial-gradient(circle at top, #182246 0%, var(--bg) 60%);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 32px 16px 48px;
+    }
+
+    .container {
+      max-width: 980px;
+      margin: 0 auto;
+    }
+
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 24px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 1.85rem;
+      letter-spacing: -0.02em;
+    }
+
+    .subtitle {
+      margin: 6px 0 0;
+      color: var(--muted);
+      font-size: 0.95rem;
+    }
+
+    .badge {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 7px 14px;
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+
+    .badge strong {
+      color: var(--success);
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: 1.1fr 0.9fr;
+      gap: 20px;
+      align-items: start;
+    }
+
+    @media (max-width: 820px) {
+      .grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .card {
+      background: rgba(19, 26, 46, 0.92);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 20px;
+      box-shadow: 0 18px 45px rgba(0, 0, 0, 0.35);
+    }
+
+    .tabs {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 18px;
+      background: var(--bg);
+      padding: 5px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+    }
+
+    .tab-btn {
+      flex: 1;
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      padding: 10px 12px;
+      border-radius: 8px;
+      font-weight: 600;
+      font-size: 0.9rem;
+      cursor: pointer;
+      transition: background 0.15s, color 0.15s;
+    }
+
+    .tab-btn.active {
+      background: var(--accent);
+      color: #fff;
+    }
+
+    .tab-panel {
+      display: none;
+    }
+
+    .tab-panel.active {
+      display: block;
+    }
+
+    label {
+      display: block;
+      font-size: 0.88rem;
+      font-weight: 600;
+      margin-bottom: 8px;
+      color: var(--muted);
+    }
+
+    input[type="url"],
+    input[type="text"] {
+      width: 100%;
+      padding: 12px 14px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 0.95rem;
+      outline: none;
+    }
+
+    input[type="url"]:focus,
+    input[type="text"]:focus {
+      border-color: var(--accent);
+    }
+
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 12px;
+    }
+
+    button.primary {
+      background: var(--accent);
+      color: #fff;
+      border: 0;
+      border-radius: 10px;
+      padding: 11px 18px;
+      font-weight: 600;
+      font-size: 0.95rem;
+      cursor: pointer;
+      transition: background 0.15s, opacity 0.15s;
+    }
+
+    button.primary:hover:not(:disabled) {
+      background: var(--accent-hover);
+    }
+
+    button.primary:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    button.secondary {
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 11px 15px;
+      font-weight: 600;
+      font-size: 0.9rem;
+      cursor: pointer;
+    }
+
+    .hint {
+      margin-top: 14px;
+      padding: 12px 14px;
+      border-radius: 10px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      font-size: 0.85rem;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+
+    .dropzone {
+      border: 2px dashed var(--border);
+      border-radius: 12px;
+      padding: 36px 20px;
+      text-align: center;
+      cursor: pointer;
+      transition: border-color 0.15s, background 0.15s;
+      background: var(--bg);
+    }
+
+    .dropzone.dragover {
+      border-color: var(--accent);
+      background: rgba(99, 102, 241, 0.08);
+    }
+
+    .canvas-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+    }
+
+    canvas#draw-canvas {
+      background: #000;
+      border: 2px solid var(--border);
+      border-radius: 12px;
+      cursor: crosshair;
+      touch-action: none;
+    }
+
+    .error-box {
+      margin-top: 14px;
+      padding: 12px 14px;
+      border-radius: 10px;
+      background: rgba(239, 68, 68, 0.12);
+      border: 1px solid rgba(239, 68, 68, 0.45);
+      color: #fecaca;
+      font-size: 0.9rem;
+      display: none;
+    }
+
+    .result-header {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+      margin-bottom: 18px;
+    }
+
+    .digit-box {
+      width: 78px;
+      height: 78px;
+      border-radius: 16px;
+      background: linear-gradient(135deg, var(--accent), #4f46e5);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 2.6rem;
+      font-weight: 800;
+      flex-shrink: 0;
+    }
+
+    .confidence-title {
+      font-size: 0.85rem;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+
+    .confidence-val {
+      font-size: 1.55rem;
+      font-weight: 700;
+      margin-top: 2px;
+    }
+
+    .previews {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .preview-card {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px;
+      text-align: center;
+    }
+
+    .preview-card span {
+      display: block;
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-bottom: 8px;
+    }
+
+    .preview-card img {
+      width: 112px;
+      height: 112px;
+      object-fit: contain;
+      border-radius: 8px;
+      background: #050814;
+      border: 1px solid var(--border);
+    }
+
+    .probs {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .prob-row {
+      display: grid;
+      grid-template-columns: 22px 1fr 56px;
+      align-items: center;
+      gap: 10px;
+      font-size: 0.85rem;
+    }
+
+    .prob-row.top {
+      font-weight: 700;
+      color: #fff;
+    }
+
+    .bar-bg {
+      height: 10px;
+      border-radius: 999px;
+      background: var(--bg);
+      overflow: hidden;
+      border: 1px solid var(--border);
+    }
+
+    .bar-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--accent);
+      border-radius: 999px;
+      transition: width 0.25s ease;
+    }
+
+    .prob-row.top .bar-fill {
+      background: var(--success);
+    }
+
+    .empty-state {
+      text-align: center;
+      color: var(--muted);
+      padding: 46px 12px;
+      font-size: 0.95rem;
+      line-height: 1.6;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>MNIST Digit Classifier</h1>
+        <p class="subtitle">Classify handwritten digits from Google Images URLs, uploaded files, or live drawings.</p>
+      </div>
+      <div class="badge" id="model-badge">Loading model status...</div>
+    </header>
+
+    <div class="grid">
+      <section class="card">
+        <div class="tabs" role="tablist">
+          <button class="tab-btn active" data-tab="url">Image URL</button>
+          <button class="tab-btn" data-tab="upload">Upload File</button>
+          <button class="tab-btn" data-tab="draw">Draw Digit</button>
+        </div>
+
+        <div class="tab-panel active" id="panel-url">
+          <form id="url-form">
+            <label for="image-url">Google Images or Direct Image URL</label>
+            <input
+              id="image-url"
+              type="text"
+              placeholder="https://... or google.com/imgres?imgurl=... or data:image/..."
+              autocomplete="off"
+            />
+            <div class="btn-row">
+              <button type="submit" class="primary" id="url-submit">Classify URL</button>
+              <button type="button" class="secondary" id="demo-url-btn">Generate Sample Data URL</button>
+            </div>
+          </form>
+          <div class="hint">
+            <strong>Supports Google Images links:</strong><br />
+            1. Right-click a digit image on Google Images &rarr; <em>Copy image address</em> (supports direct image URLs, <code>encrypted-tbn0.gstatic.com</code> thumbnails, and <code>data:image/...</code> URLs).<br />
+            2. Or paste a <code>google.com/imgres?imgurl=...</code> link &mdash; the app automatically extracts the underlying image URL, converts light backgrounds &amp; transparent PNGs, and centers the digit onto a 28&times;28 MNIST canvas.
+          </div>
+        </div>
+
+        <div class="tab-panel" id="panel-upload">
+          <div class="dropzone" id="dropzone">
+            <p style="margin:0 0 8px;font-weight:600;">Drop a digit image here, or click to select</p>
+            <p style="margin:0;color:var(--muted);font-size:0.85rem;">PNG, JPG, WebP, GIF, or BMP</p>
+            <input id="file-input" type="file" accept="image/*" hidden />
+          </div>
+        </div>
+
+        <div class="tab-panel" id="panel-draw">
+          <div class="canvas-wrap">
+            <canvas id="draw-canvas" width="280" height="280"></canvas>
+            <div class="btn-row" style="margin-top:0;">
+              <button type="button" class="primary" id="draw-submit">Classify Drawing</button>
+              <button type="button" class="secondary" id="draw-clear">Clear</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="error-box" id="error-box"></div>
+      </section>
+
+      <section class="card">
+        <div id="result-empty" class="empty-state">
+          Paste a Google Images digit URL, upload an image, or draw a digit on the canvas to see the model's prediction and 28&times;28 MNIST input preview.
+        </div>
+
+        <div id="result-content" style="display:none;">
+          <div class="result-header">
+            <div class="digit-box" id="pred-digit">-</div>
+            <div>
+              <div class="confidence-title">Predicted Digit</div>
+              <div class="confidence-val" id="pred-confidence">-</div>
+            </div>
+          </div>
+
+          <div class="previews">
+            <div class="preview-card">
+              <span>Input Image</span>
+              <img id="source-preview" alt="Source input preview" />
+            </div>
+            <div class="preview-card">
+              <span>28&times;28 MNIST Input</span>
+              <img id="processed-preview" alt="Normalized 28x28 MNIST preview" />
+            </div>
+          </div>
+
+          <div class="probs" id="prob-bars"></div>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <script>
+    const tabs = document.querySelectorAll(".tab-btn");
+    const panels = document.querySelectorAll(".tab-panel");
+    const errorBox = document.getElementById("error-box");
+    const modelBadge = document.getElementById("model-badge");
+
+    tabs.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        tabs.forEach((b) => b.classList.remove("active"));
+        panels.forEach((p) => p.classList.remove("active"));
+        btn.classList.add("active");
+        document.getElementById(`panel-${btn.dataset.tab}`).classList.add("active");
+        clearError();
+      });
+    });
+
+    function showError(msg) {
+      errorBox.textContent = msg;
+      errorBox.style.display = "block";
+    }
+
+    function clearError() {
+      errorBox.textContent = "";
+      errorBox.style.display = "none";
+    }
+
+    function renderResult(data) {
+      document.getElementById("result-empty").style.display = "none";
+      document.getElementById("result-content").style.display = "block";
+      document.getElementById("pred-digit").textContent = data.digit;
+      document.getElementById("pred-confidence").textContent =
+        `${(data.confidence * 100).toFixed(2)}% confidence`;
+      document.getElementById("source-preview").src = data.source_preview;
+      document.getElementById("processed-preview").src = data.processed_preview;
+
+      const probBars = document.getElementById("prob-bars");
+      probBars.innerHTML = "";
+      data.probabilities.forEach((prob, idx) => {
+        const pct = (prob * 100).toFixed(1);
+        const row = document.createElement("div");
+        row.className = `prob-row${idx === data.digit ? " top" : ""}`;
+        row.innerHTML = `
+          <span>${idx}</span>
+          <div class="bar-bg"><div class="bar-fill" style="width:${Math.min(100, prob * 100)}%"></div></div>
+          <span style="text-align:right">${pct}%</span>
+        `;
+        probBars.appendChild(row);
+      });
+    }
+
+    async function postJson(endpoint, body, buttonEl) {
+      clearError();
+      const origText = buttonEl ? buttonEl.textContent : "";
+      if (buttonEl) {
+        buttonEl.disabled = true;
+        buttonEl.textContent = "Classifying...";
+      }
+      try {
+        const res = await fetch(endpoint, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(body),
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          throw new Error(data.detail || "Classification failed.");
+        }
+        renderResult(data);
+      } catch (err) {
+        showError(err.message || "Unexpected request error.");
+      } finally {
+        if (buttonEl) {
+          buttonEl.disabled = false;
+          buttonEl.textContent = origText;
+        }
+      }
+    }
+
+    // Load model status
+    fetch("/health")
+      .then((r) => r.json())
+      .then((info) => {
+        if (info.model_loaded && info.metadata && info.metadata.model_file) {
+          modelBadge.innerHTML = `Model <strong>Ready</strong> &bull; ${info.metadata.model_file}`;
+        } else if (info.model_loaded) {
+          modelBadge.innerHTML = `Model <strong>Ready</strong>`;
+        } else {
+          modelBadge.textContent = "Model not loaded";
+        }
+      })
+      .catch(() => {
+        modelBadge.textContent = "Backend unreachable";
+      });
+
+    // URL form
+    const urlInput = document.getElementById("image-url");
+    const urlSubmit = document.getElementById("url-submit");
+    document.getElementById("url-form").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const url = urlInput.value.trim();
+      if (!url) {
+        showError("Please paste an image URL first.");
+        return;
+      }
+      postJson("/api/predict/url", { url }, urlSubmit);
+    });
+
+    // Generate a white-background sample digit data URL (like a Google Images thumbnail)
+    document.getElementById("demo-url-btn").addEventListener("click", () => {
+      const tmp = document.createElement("canvas");
+      tmp.width = 160;
+      tmp.height = 160;
+      const tctx = tmp.getContext("2d");
+      tctx.fillStyle = "#ffffff";
+      tctx.fillRect(0, 0, 160, 160);
+      tctx.strokeStyle = "#111111";
+      tctx.lineWidth = 14;
+      tctx.lineCap = "round";
+      tctx.lineJoin = "round";
+      const digitSamples = [
+        () => { tctx.beginPath(); tctx.ellipse(80, 80, 34, 48, 0, 0, Math.PI * 2); tctx.stroke(); },
+        () => { tctx.beginPath(); tctx.moveTo(54, 46); tctx.lineTo(108, 42); tctx.lineTo(72, 126); tctx.stroke(); },
+        () => { tctx.beginPath(); tctx.moveTo(50, 52); tctx.quadraticCurveTo(85, 22, 108, 52); tctx.quadraticCurveTo(114, 78, 52, 122); tctx.lineTo(112, 122); tctx.stroke(); },
+        () => { tctx.beginPath(); tctx.moveTo(52, 42); tctx.lineTo(106, 42); tctx.lineTo(72, 74); tctx.quadraticCurveTo(114, 82, 104, 114); tctx.quadraticCurveTo(86, 134, 52, 114); tctx.stroke(); },
+      ];
+      const pick = digitSamples[Math.floor(Math.random() * digitSamples.length)];
+      pick();
+      urlInput.value = tmp.toDataURL("image/png");
+      postJson("/api/predict/url", { url: urlInput.value }, urlSubmit);
+    });
+
+    // File upload
+    const dropzone = document.getElementById("dropzone");
+    const fileInput = document.getElementById("file-input");
+
+    function handleFile(file) {
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => postJson("/api/predict/base64", { image: reader.result });
+      reader.readAsDataURL(file);
+    }
+
+    dropzone.addEventListener("click", () => fileInput.click());
+    fileInput.addEventListener("change", () => handleFile(fileInput.files[0]));
+    dropzone.addEventListener("dragover", (e) => {
+      e.preventDefault();
+      dropzone.classList.add("dragover");
+    });
+    dropzone.addEventListener("dragleave", () => dropzone.classList.remove("dragover"));
+    dropzone.addEventListener("drop", (e) => {
+      e.preventDefault();
+      dropzone.classList.remove("dragover");
+      handleFile(e.dataTransfer.files[0]);
+    });
+
+    // Drawing canvas
+    const canvas = document.getElementById("draw-canvas");
+    const ctx = canvas.getContext("2d");
+    ctx.fillStyle = "#000000";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.strokeStyle = "#ffffff";
+    ctx.lineWidth = 20;
+    ctx.lineCap = "round";
+    ctx.lineJoin = "round";
+
+    let drawing = false;
+    function getPos(e) {
+      const rect = canvas.getBoundingClientRect();
+      const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+      const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+      return {
+        x: ((clientX - rect.left) / rect.width) * canvas.width,
+        y: ((clientY - rect.top) / rect.height) * canvas.height,
+      };
+    }
+
+    function startDraw(e) {
+      e.preventDefault();
+      drawing = true;
+      const { x, y } = getPos(e);
+      ctx.beginPath();
+      ctx.moveTo(x, y);
+    }
+
+    function moveDraw(e) {
+      if (!drawing) return;
+      e.preventDefault();
+      const { x, y } = getPos(e);
+      ctx.lineTo(x, y);
+      ctx.stroke();
+    }
+
+    function endDraw() {
+      drawing = false;
+    }
+
+    canvas.addEventListener("mousedown", startDraw);
+    canvas.addEventListener("mousemove", moveDraw);
+    window.addEventListener("mouseup", endDraw);
+    canvas.addEventListener("touchstart", startDraw, { passive: false });
+    canvas.addEventListener("touchmove", moveDraw, { passive: false });
+    window.addEventListener("touchend", endDraw);
+
+    document.getElementById("draw-clear").addEventListener("click", () => {
+      ctx.fillStyle = "#000000";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      clearError();
+    });
+
+    const drawSubmit = document.getElementById("draw-submit");
+    drawSubmit.addEventListener("click", () => {
+      postJson("/api/predict/base64", { image: canvas.toDataURL("image/png") }, drawSubmit);
+    });
+  </script>
+</body>
+</html>
+
